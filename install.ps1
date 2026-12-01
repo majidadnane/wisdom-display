@@ -1,44 +1,31 @@
-# Installs the Wisdom Centre display on this computer, keyboard only.
-# Run from Windows+R:
-#   powershell -ep Bypass -c "[Net.ServicePointManager]::SecurityProtocol='Tls12';iex(irm https://majidadnane.github.io/wisdom-display/install.txt)"
-# (install.txt is a copy of this file, served as plain text so irm returns it as a script)
-
+# Installs the Wisdom Centre display on this computer and makes it start with Windows.
+# Run from PowerShell:  iwr https://majidadnane.github.io/wisdom-display/install.ps1 -UseBasicParsing | iex
 $ErrorActionPreference = 'Stop'
-[Net.ServicePointManager]::SecurityProtocol = 'Tls12'
-$site = 'https://majidadnane.github.io/wisdom-display/'
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+$dest = Join-Path $env:USERPROFILE 'WisdomDisplay'
+$zip  = Join-Path $env:TEMP 'wisdom-display.zip'
+$tmp  = Join-Path $env:TEMP 'wisdom-display-unpacked'
 
 Write-Host ''
-Write-Host 'Installing the Wisdom Centre display...' -ForegroundColor Yellow
+Write-Host 'Downloading the Wisdom Centre display...' -ForegroundColor Yellow
+Invoke-WebRequest 'https://github.com/majidadnane/wisdom-display/archive/refs/heads/main.zip' -OutFile $zip -UseBasicParsing
+if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
+Expand-Archive -Path $zip -DestinationPath $tmp -Force
+New-Item -ItemType Directory -Force -Path $dest | Out-Null
+Copy-Item -Path (Join-Path $tmp 'wisdom-display-main\*') -Destination $dest -Recurse -Force
+Remove-Item $tmp -Recurse -Force
+Remove-Item $zip -Force
 
-# 1. Pick the folder: C:\WisdomDisplay, or the user's own folder if C:\ is not writable
-$root = 'C:\WisdomDisplay'
-try { New-Item -ItemType Directory -Force -Path $root | Out-Null }
-catch { $root = Join-Path $env:USERPROFILE 'WisdomDisplay'; New-Item -ItemType Directory -Force -Path $root | Out-Null }
-
-# 2. Download and unpack (an existing copy is replaced; nothing else is touched)
-$zip = Join-Path $env:TEMP 'WisdomDisplay.zip'
-Write-Host 'Downloading...'
-Invoke-WebRequest -UseBasicParsing -Uri ($site + 'WisdomDisplay.zip') -OutFile $zip
-Write-Host 'Unpacking...'
-Expand-Archive -Path $zip -DestinationPath $root -Force
-Remove-Item $zip -ErrorAction SilentlyContinue
-$app = Join-Path $root 'WisdomDisplay'
-
-# 3. Start with Windows, 20 seconds after sign in
+Write-Host 'Setting it to open whenever this computer starts...' -ForegroundColor Yellow
 $startup = [Environment]::GetFolderPath('Startup')
-$launcher = Join-Path $app 'Start Display.bat'
-Set-Content -Path (Join-Path $startup 'Wisdom Display.bat') -Encoding ASCII -Value @(
-  '@echo off',
-  'timeout /t 20 /nobreak >nul',
-  ('call "' + $launcher + '"')
-)
-
-# 4. Never let the screen or the computer sleep while plugged in
-foreach ($s in 'monitor-timeout-ac', 'standby-timeout-ac', 'hibernate-timeout-ac') { powercfg /change $s 0 | Out-Null }
+$launcher = "@echo off`r`ntimeout /t 20 /nobreak >nul`r`ncall `"$dest\Start Display.bat`"`r`n"
+Set-Content -Path (Join-Path $startup 'Wisdom Display.bat') -Value $launcher -Encoding ASCII
+powercfg /change monitor-timeout-ac 0 | Out-Null
+powercfg /change standby-timeout-ac 0 | Out-Null
+powercfg /change hibernate-timeout-ac 0 | Out-Null
 
 Write-Host ''
-Write-Host ('Installed in ' + $app) -ForegroundColor Green
-Write-Host 'It will open by itself every time this computer starts.'
-Write-Host 'Opening it now. Press Alt+F4 to close it.'
+Write-Host "Done. Installed in $dest" -ForegroundColor Green
+Write-Host 'Opening the display now. Press Alt+F4 to close it.' -ForegroundColor Green
 Start-Sleep -Seconds 3
-Start-Process -FilePath $launcher
+Start-Process -FilePath (Join-Path $dest 'Start Display.bat')
