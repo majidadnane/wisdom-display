@@ -1,5 +1,5 @@
 # Installs the Wisdom Centre display on this computer and makes it start with Windows.
-# Run from PowerShell:  iwr https://majidadnane.github.io/wisdom-display/install.ps1 -UseBasicParsing | iex
+# Run from PowerShell:  irm https://majidadnane.github.io/wisdom-display/install.txt | iex
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $dest = Join-Path $env:USERPROFILE 'WisdomDisplay'
