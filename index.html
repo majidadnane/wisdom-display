@@ -34,6 +34,7 @@ body{color:var(--ink);font:500 22px/1.4 'DM Sans',system-ui,sans-serif;cursor:no
   background:radial-gradient(900px 700px at 18% 18%,rgba(255,255,255,.75),transparent 70%),
              radial-gradient(1200px 800px at 100% 100%,rgba(206,186,150,.18),transparent 70%),url(assets/marble.jpg) center/cover}
 #shift{position:absolute;inset:0;transition:transform 2s ease}
+#main{position:absolute;left:0;top:0;width:1920px;height:1004px}
 
 /* time digits aligned on the colon */
 .t{white-space:nowrap}
@@ -189,6 +190,7 @@ html.lite .tablet{box-shadow:0 30px 60px -30px rgba(90,58,10,.6)}
 </head>
 <body>
 <div id="stage"><div id="shift">
+<div id="main">
 
   <section class="left">
     <div class="mark"><img src="assets/mark.png" alt="The Wisdom Cultural Islamic Centre"><i></i></div>
@@ -208,6 +210,7 @@ html.lite .tablet{box-shadow:0 30px 60px -30px rgba(90,58,10,.6)}
   </section>
 
   <section class="notice"><div class="in" id="panel"></div></section>
+</div>
 
   <div class="ticker"><div class="lane" id="lane"></div></div>
 
@@ -242,6 +245,10 @@ html.lite .tablet{box-shadow:0 30px 60px -30px rgba(90,58,10,.6)}
 if (location.protocol === 'file:' && window.WISDOM_SITE) document.write('<script src="' + window.WISDOM_SITE + 'data.js?v=' + Date.now() + '"><\/script>');
 </script>
 <script>
+/* if the online copy answered, switch to the online page so design updates arrive too; offline, stay on this local copy */
+if (location.protocol === 'file:' && /^https?:/.test(window.WISDOM_BASE || '')) location.replace(window.WISDOM_BASE + location.hash);
+</script>
+<script>
 {
 const D = window.WISDOM || {settings:{},timetable:{},slides:[]};
 const S = Object.assign({preCountdownSeconds:60,adhkarAfterSalah:true,salahScreenMinutes:10,maghribJamatAfter:5,jumuahKhutbah:"12:45",jumuahScreenMinutes:45,slideSeconds:20}, D.settings);
@@ -252,7 +259,14 @@ const AR = s => String(s).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
 
 /* scale to screen, with a tiny drift every 10 minutes so nothing burns into the panel */
 const stage = $('stage');
-const fit = () => { const s = Math.min(innerWidth/1920, innerHeight/1080); stage.style.transform = `translate(-50%,-50%) scale(${s})`; };
+/* fill any screen shape: the design keeps its size and the marble, strip and overlays stretch to the edges */
+const fit = () => {
+  const iw = innerWidth, ih = innerHeight, wide = iw / ih > 1920 / 1080;
+  const s = wide ? ih / 1080 : iw / 1920, W = iw / s, H = ih / s;
+  stage.style.width = W + 'px'; stage.style.height = H + 'px';
+  stage.style.transform = `translate(-50%,-50%) scale(${s})`;
+  const m = $('main'); m.style.left = (W - 1920) / 2 + 'px'; m.style.top = (H - 1080) / 2 + 'px';
+};
 addEventListener('resize', fit); fit();
 const drift = [[0,0],[2,1],[-2,2],[1,-2],[-1,-1],[2,-1]];
 let di = 0;
