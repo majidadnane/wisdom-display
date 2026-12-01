@@ -30,7 +30,7 @@ LAYOUT: fixed 1920x1080 stage scaled to any screen; identity and time left, tabl
 html,body{height:100%;background:#ece5d6;overflow:hidden}
 body{color:var(--ink);font:500 22px/1.4 'DM Sans',system-ui,sans-serif;cursor:none;-webkit-font-smoothing:antialiased}
 .ar{font-family:'IBM Plex Sans Arabic','DM Sans',sans-serif}
-#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center;overflow:hidden;
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;
   background:radial-gradient(900px 700px at 18% 18%,rgba(255,255,255,.75),transparent 70%),
              radial-gradient(1200px 800px at 100% 100%,rgba(206,186,150,.18),transparent 70%),url(assets/marble.jpg) center/cover}
 #shift{position:absolute;inset:0;transition:transform 2s ease}
@@ -185,6 +185,9 @@ html.lite .pre{clip-path:none;opacity:0;transition:opacity 1s}
 html.lite .pre.on{opacity:1}
 html.lite .pre{text-shadow:none}
 html.lite .notice{box-shadow:0 20px 40px -20px rgba(70,48,12,.45)}
+html.lite .ticker .lane{animation:none!important;width:100%;justify-content:center}
+html.lite .ticker #tmsg{transition:opacity .7s ease}
+html.lite .mark i{display:none}
 html.lite .tablet{box-shadow:0 30px 60px -30px rgba(90,58,10,.6)}
 </style>
 </head>
@@ -263,8 +266,8 @@ const stage = $('stage');
 const fit = () => {
   const iw = innerWidth, ih = innerHeight, wide = iw / ih > 1920 / 1080;
   const s = wide ? ih / 1080 : iw / 1920, W = iw / s, H = ih / s;
-  stage.style.width = W + 'px'; stage.style.height = H + 'px';
-  stage.style.transform = `translate(-50%,-50%) scale(${s})`;
+  // zoom rather than a scale transform: text is laid out at the screen's real size, so it stays sharp
+  stage.style.width = W + 'px'; stage.style.height = H + 'px'; stage.style.zoom = s;
   const m = $('main'); m.style.left = (W - 1920) / 2 + 'px'; m.style.top = (H - 1080) / 2 + 'px';
 };
 addEventListener('resize', fit); fit();
@@ -368,10 +371,18 @@ function show(i) {
 {
   const msgs = (D.ticker || []).filter(Boolean);
   if (msgs.length) {
-    const one = msgs.map(m => `<span>${esc(m)}</span><em>✦</em>`).join('');
-    $('lane').innerHTML = one + one;
-    const pxPerSec = 90;
-    requestAnimationFrame(() => { $('lane').style.animationDuration = ($('lane').scrollWidth / 2 / pxPerSec) + 's'; });
+    if (document.documentElement.classList.contains('lite')) {
+      // weak players: one message at a time with a soft fade, instead of continuous scrolling
+      let i = 0;
+      $('lane').innerHTML = `<em>✦</em><span id="tmsg"></span><em>✦</em>`;
+      const put = () => { const t = $('tmsg'); t.style.opacity = 0; setTimeout(() => { t.textContent = msgs[i++ % msgs.length]; t.style.opacity = 1; }, 700); };
+      put(); setInterval(put, 8000);
+    } else {
+      const one = msgs.map(m => `<span>${esc(m)}</span><em>✦</em>`).join('');
+      $('lane').innerHTML = one + one;
+      const pxPerSec = 90;
+      requestAnimationFrame(() => { $('lane').style.animationDuration = ($('lane').scrollWidth / 2 / pxPerSec) + 's'; });
+    }
   } else document.querySelector('.ticker').style.display = 'none';
 }
 
