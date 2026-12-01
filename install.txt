@@ -1,5 +1,5 @@
 # Installs the Wisdom Centre display on this computer and makes it start with Windows.
-# Run from PowerShell:  irm https://majidadnane.github.io/wisdom-display/install.txt | iex
+# Run from PowerShell:  [Net.ServicePointManager]::SecurityProtocol='Tls12'; irm https://majidadnane.github.io/wisdom-display/install.txt | iex
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $dest = Join-Path $env:USERPROFILE 'WisdomDisplay'
@@ -10,7 +10,9 @@ Write-Host ''
 Write-Host 'Downloading the Wisdom Centre display...' -ForegroundColor Yellow
 Invoke-WebRequest 'https://github.com/majidadnane/wisdom-display/archive/refs/heads/main.zip' -OutFile $zip -UseBasicParsing
 if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
-Expand-Archive -Path $zip -DestinationPath $tmp -Force
+# Windows 8.1 has no Expand-Archive, so unzip with .NET directly
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+[IO.Compression.ZipFile]::ExtractToDirectory($zip, $tmp)
 New-Item -ItemType Directory -Force -Path $dest | Out-Null
 Copy-Item -Path (Join-Path $tmp 'wisdom-display-main\*') -Destination $dest -Recurse -Force
 Remove-Item $tmp -Recurse -Force
