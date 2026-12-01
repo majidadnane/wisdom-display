@@ -1,6 +1,7 @@
 # Installs the Wisdom Centre display on this computer, keyboard only.
 # Run from Windows+R:
-#   powershell -ExecutionPolicy Bypass -NoProfile -Command "[Net.ServicePointManager]::SecurityProtocol='Tls12'; iex (irm https://majidadnane.github.io/wisdom-display/install.ps1)"
+#   powershell -ep Bypass -c "[Net.ServicePointManager]::SecurityProtocol='Tls12';iex(irm https://majidadnane.github.io/wisdom-display/install.txt)"
+# (install.txt is a copy of this file, served as plain text so irm returns it as a script)
 
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = 'Tls12'
