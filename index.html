@@ -539,13 +539,15 @@ function tick() {
   }
 }
 
-/* every 10 minutes, check the website for a newer data.js; if it changed, reload, but never during the countdown, salah or adhkar */
+/* every 10 minutes, check the website for a newer design or data.js; if either changed, reload, but never during the countdown, salah or adhkar */
 {
-  const url = () => (location.protocol === 'file:' ? (window.WISDOM_SITE || '') : '') + 'data.js?v=' + Date.now();
+  const root = () => (location.protocol === 'file:' ? (window.WISDOM_SITE || '') : '');
+  const get = f => fetch(root() + f + '?v=' + Date.now(), { cache:'no-store' }).then(r => r.ok ? r.text() : null);
   let base = null;
   const check = () => {
     if (location.protocol === 'file:' && !window.WISDOM_SITE) return;
-    fetch(url(), { cache:'no-store' }).then(r => r.ok ? r.text() : null).then(t => {
+    // watch both the design (index.html) and the timetable and notices (data.js)
+    Promise.all([get('index.html'), get('data.js')]).then(([a, d]) => (a == null || d == null) ? null : a + d).then(t => {
       if (t == null) return;
       if (base === null) { base = t; return; }
       if (t !== base && !shownPhase) location.reload();
