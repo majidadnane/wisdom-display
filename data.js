@@ -104,6 +104,8 @@ window.WISDOM = {
   ],
 
   slides: [
+    { type: "image", src: "assets/spiritual-awakening.jpg", until: "2026-12-06",
+      caption: "Spiritual Awakening with Sheikh Yahya Raaby · Sunday 6 December, 7pm" },
     { type: "image", src: "assets/winter-quran-camp.jpg", until: "2026-12-22",
       caption: "Winter Qur'an Camp · 19 to 22 December" },
     { type: "verse",
